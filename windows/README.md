@@ -135,6 +135,8 @@ $env:AGENT_METER_DEMO_REFILL = "1"; dotnet run --project windows/src/AgentMeter.
 ./windows/scripts/publish.ps1 -Runtime x64,arm64
 ```
 
+배포 ZIP에는 .NET 런타임이 포함되어 별도 런타임 설치 없이 실행할 수 있습니다. ZIP의 `licenses/`에는 빌드에 사용된 런타임 패키지의 라이선스와 제3자 고지가 들어 있습니다.
+
 ### 구조
 
 ```

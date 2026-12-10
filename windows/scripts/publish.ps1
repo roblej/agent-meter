@@ -5,7 +5,8 @@
 .DESCRIPTION
   Produces windows/dist/AgentMeter-win-<arch>.zip and SHA256SUMS-windows.txt.
   The app is published self-contained as a single file, so it runs on PCs
-  without the .NET runtime installed.
+  without the .NET runtime installed. Each zip includes the license and
+  third-party notices supplied with the bundled runtime packs.
 
 .EXAMPLE
   ./windows/scripts/publish.ps1
@@ -32,6 +33,7 @@ foreach ($arch in $Runtime) {
 $windowsRoot = Resolve-Path (Join-Path $PSScriptRoot '..')
 $solution = Join-Path $windowsRoot 'AgentMeter.slnx'
 $project = Join-Path $windowsRoot 'src\AgentMeter.App\AgentMeter.App.csproj'
+$assetsPath = Join-Path (Split-Path $project) 'obj\project.assets.json'
 $dist = Join-Path $windowsRoot 'dist'
 
 function Invoke-Checked {
@@ -39,6 +41,43 @@ function Invoke-Checked {
     & $File @Arguments
     if ($LASTEXITCODE -ne 0) {
         throw "$File $($Arguments -join ' ') failed with exit code $LASTEXITCODE"
+    }
+}
+
+function Copy-RuntimeNotices {
+    param([string]$RuntimeIdentifier, [string]$Output)
+
+    $assets = Get-Content -LiteralPath $assetsPath -Raw | ConvertFrom-Json
+    $downloads = $assets.project.frameworks.PSObject.Properties | ForEach-Object {
+        $_.Value.downloadDependencies
+    }
+    $packageFolders = $assets.packageFolders.PSObject.Properties.Name
+    foreach ($packName in @("Microsoft.NETCore.App.Runtime.$RuntimeIdentifier", "Microsoft.WindowsDesktop.App.Runtime.$RuntimeIdentifier")) {
+        $pack = $downloads | Where-Object { $_.name -eq $packName }
+        if ($pack.version -notmatch '^\[([^,\]\s]+)(?:,\s*\1)?\]$') {
+            throw "Could not determine the restored version of $packName."
+        }
+        $version = $Matches[1]
+        $packPath = $packageFolders | ForEach-Object {
+            Join-Path $_ "$($packName.ToLowerInvariant())\$version"
+        } | Where-Object { Test-Path -LiteralPath $_ -PathType Container } | Select-Object -First 1
+        if (-not $packPath) {
+            throw "Could not find restored runtime pack $packName $version."
+        }
+
+        $files = Get-ChildItem -LiteralPath $packPath -File | Where-Object {
+            $_.Name -match '^(license|third[-_ ]?party[-_ ]?notices?)(\..+)?$'
+        }
+        if (-not ($files | Where-Object { $_.Name -match '^license(\..+)?$' })) {
+            throw "No license found in $packName $version."
+        }
+        if ($packName -like 'Microsoft.NETCore.*' -and -not ($files | Where-Object { $_.Name -match '^third' })) {
+            throw "No third-party notices found in $packName $version."
+        }
+
+        $destination = Join-Path $Output "licenses\$packName\$version"
+        New-Item -ItemType Directory -Path $destination -Force | Out-Null
+        $files | Copy-Item -Destination $destination
     }
 }
 
@@ -66,6 +105,8 @@ foreach ($arch in $Runtime) {
         '-p:DebugType=None',
         '-o', $output
     )
+
+    Copy-RuntimeNotices -RuntimeIdentifier $rid -Output $output
 
     $zip = Join-Path $dist "AgentMeter-$rid.zip"
     Compress-Archive -Path (Join-Path $output '*') -DestinationPath $zip -Force
