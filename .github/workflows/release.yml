@@ -43,12 +43,14 @@ jobs:
         env:
           BUILD_UNIVERSAL: "1"
         run: |
-          mkdir -p release
+          mkdir -p release mac/dist/dmg
           mac/scripts/build-app.sh
 
-          ditto --noextattr --norsrc -c -k --keepParent mac/dist/AgentMeter.app release/AgentMeter.zip
+          ditto --noextattr --norsrc mac/dist/AgentMeter.app mac/dist/dmg/AgentMeter.app
+          ln -s /Applications mac/dist/dmg/Applications
+          hdiutil create -volname "Agent Meter" -srcfolder mac/dist/dmg -format UDZO release/AgentMeter-mac.dmg
 
-          (cd release && shasum -a 256 AgentMeter.zip > SHA256SUMS.txt)
+          (cd release && shasum -a 256 AgentMeter-mac.dmg > SHA256SUMS.txt)
           cat release/SHA256SUMS.txt
 
       - name: Publish GitHub Release

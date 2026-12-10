@@ -52,4 +52,6 @@ irm https://raw.githubusercontent.com/roblej/agent-meter/main/windows/scripts/in
 
 ## 릴리스 배포
 
-`v*` 태그(예: `v0.2.0`)를 푸시하거나 GitHub Actions의 `Release` 워크플로를 수동 실행하면 macOS용 `AgentMeter.zip` Universal 바이너리와 Windows용 `AgentMeter-win-x64.zip`·`AgentMeter-win-arm64.zip`을 자동 빌드해 GitHub Releases에 업로드합니다.
+`v*` 태그(예: `v0.3.1`)를 푸시하거나 GitHub Actions의 `Release` 워크플로를 수동 실행하면 macOS용 Universal `AgentMeter-mac.dmg`와 Windows용 `AgentMeter-win-x64.zip`·`AgentMeter-win-arm64.zip`을 자동 빌드해 GitHub Releases에 업로드합니다.
+
+macOS에서 수동 설치하려면 DMG를 열고 `AgentMeter.app`을 Applications 폴더로 드래그하세요.
