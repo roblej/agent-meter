@@ -65,3 +65,36 @@ jobs:
               --title "$TAG" \
               --generate-notes
           fi
+
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+
+  windows:
+    # macOS 작업이 릴리스를 만든 뒤 같은 릴리스에 Windows 빌드를 올립니다.
+    needs: release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Test and publish
+        shell: pwsh
+        run: ./windows/scripts/publish.ps1 -Runtime x64,arm64
+
+      - name: Upload to GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          gh release upload "$env:TAG" `
+            windows/dist/AgentMeter-win-x64.zip `
+            windows/dist/AgentMeter-win-arm64.zip `
+            windows/dist/SHA256SUMS-windows.txt `
+            --clobber

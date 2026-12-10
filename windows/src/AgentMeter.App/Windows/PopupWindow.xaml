@@ -1,0 +1,421 @@
+<Window x:Class="AgentMeter.App.Windows.PopupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:AgentMeter.App.Controls"
+        Title="Agent Meter"
+        Width="416"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        FontFamily="{StaticResource Font.UI}"
+        FontSize="12"
+        Foreground="{DynamicResource Brush.Text}">
+
+    <!-- macOS 통합 앱(MenuContentView)의 세로 통합 팝오버를 옮긴 화면입니다. -->
+    <Border Margin="18"
+            CornerRadius="10"
+            Background="{DynamicResource Brush.Window}"
+            BorderBrush="{DynamicResource Brush.WindowBorder}"
+            BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Opacity="0.28" Color="Black" />
+        </Border.Effect>
+
+        <StackPanel Margin="14,14,14,8">
+
+            <!-- 머리글 -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Image Source="{Binding Icon}" Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality" />
+                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Agent Meter" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Style="{StaticResource Text.Secondary}" Margin="0,1,0,0" />
+                </StackPanel>
+            </Grid>
+
+            <!-- 에이전트 구역들 -->
+            <ScrollViewer MaxHeight="580" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <ScrollViewer.Resources>
+                    <Style TargetType="ScrollBar" BasedOn="{StaticResource ThinScrollBar}" />
+                </ScrollViewer.Resources>
+                <ItemsControl ItemsSource="{Binding Providers}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel>
+                                <Border Height="1"
+                                        Background="{DynamicResource Brush.Divider}"
+                                        Margin="0,4,0,12"
+                                        Visibility="{Binding ShowDivider, Converter={StaticResource BoolToVisibility}}" />
+
+                                <!-- 구역 머리글: 이름 · 배지 · 안내 · 업데이트 시각 · 새로고침 -->
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
+                                    <Border Grid.Column="1"
+                                            Background="{Binding AccentSoftBrush}"
+                                            CornerRadius="8"
+                                            Padding="7,1,7,2"
+                                            Margin="6,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Visibility="{Binding HasPlanBadge, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="{Binding PlanBadge}" FontSize="10" FontWeight="Bold" Foreground="{Binding AccentBrush}" />
+                                    </Border>
+                                    <TextBlock Grid.Column="2"
+                                               Text="&#xE946;"
+                                               Style="{StaticResource Text.Icon}"
+                                               FontSize="12"
+                                               Margin="6,1,0,0"
+                                               Cursor="Help"
+                                               Foreground="{DynamicResource Brush.TextSecondary}"
+                                               ToolTipService.InitialShowDelay="100"
+                                               ToolTipService.ShowDuration="60000"
+                                               Visibility="{Binding HasInfo, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock.ToolTip>
+                                            <StackPanel MaxWidth="290">
+                                                <TextBlock Text="{Binding InfoTitle}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                                <TextBlock Text="{Binding InfoText}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </TextBlock.ToolTip>
+                                    </TextBlock>
+                                    <TextBlock Grid.Column="4"
+                                               Text="{Binding StatusText}"
+                                               FontSize="10.5"
+                                               Style="{StaticResource Text.Secondary}"
+                                               VerticalAlignment="Center" />
+                                    <Button Grid.Column="5"
+                                            Style="{StaticResource IconButton}"
+                                            Margin="4,0,0,0"
+                                            Tag="{Binding Id}"
+                                            IsEnabled="{Binding CanRefresh}"
+                                            ToolTip="이 에이전트 새로고침"
+                                            Click="RefreshProvider_Click">
+                                        <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" FontSize="11" />
+                                    </Button>
+                                </Grid>
+
+                                <!-- 사용량 -->
+                                <StackPanel Visibility="{Binding ShowContent, Converter={StaticResource BoolToVisibility}}">
+
+                                    <!-- 큰 게이지 카드(Codex) -->
+                                    <ItemsControl ItemsSource="{Binding ProminentGauges}"
+                                                  Focusable="False"
+                                                  Visibility="{Binding HasProminentGauges, Converter={StaticResource BoolToVisibility}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource Brush.Section}" CornerRadius="12" Padding="10" Margin="0,0,0,8">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Grid Width="52" Height="52">
+                                                            <controls:RingGauge Value="{Binding Value}"
+                                                                                Thickness="5"
+                                                                                TrackBrush="{DynamicResource Brush.Gauge.Track}"
+                                                                                FillBrush="{Binding Brush}" />
+                                                            <TextBlock Text="{Binding PercentText}"
+                                                                       FontSize="12.5"
+                                                                       FontWeight="Bold"
+                                                                       HorizontalAlignment="Center"
+                                                                       VerticalAlignment="Center" />
+                                                        </Grid>
+                                                        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Label}" FontSize="11.5" FontWeight="SemiBold" Style="{StaticResource Text.Secondary}" />
+                                                            <TextBlock Text="{Binding RemainingText}" FontSize="15" FontWeight="Bold" Margin="0,3,0,0" />
+                                                            <TextBlock Text="{Binding ProminentResetText}"
+                                                                       ToolTip="{Binding ResetTooltip}"
+                                                                       FontSize="10.5"
+                                                                       Margin="0,3,0,0"
+                                                                       Style="{StaticResource Text.Secondary}"
+                                                                       Visibility="{Binding HasProminentResetText, Converter={StaticResource BoolToVisibility}}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- 제목이 있는 카드 묶음(Claude 전체/모델별, Agy 그룹) -->
+                                    <ItemsControl ItemsSource="{Binding Sections}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource Brush.Section}" CornerRadius="12" Padding="10" Margin="0,0,0,8">
+                                                    <StackPanel>
+                                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                                            <TextBlock Text="{Binding Title}" FontSize="11.5" FontWeight="SemiBold" Style="{StaticResource Text.Secondary}" />
+                                                            <TextBlock Text="&#xE946;"
+                                                                       Style="{StaticResource Text.Icon}"
+                                                                       FontSize="11"
+                                                                       Margin="5,1,0,0"
+                                                                       Cursor="Help"
+                                                                       Foreground="{DynamicResource Brush.TextSecondary}"
+                                                                       ToolTipService.InitialShowDelay="100"
+                                                                       ToolTipService.ShowDuration="60000"
+                                                                       Visibility="{Binding HasInfo, Converter={StaticResource BoolToVisibility}}">
+                                                                <TextBlock.ToolTip>
+                                                                    <TextBlock Text="{Binding InfoText}" TextWrapping="Wrap" MaxWidth="280" />
+                                                                </TextBlock.ToolTip>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                        <ItemsControl ItemsSource="{Binding Gauges}" Margin="-4" Focusable="False">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <UniformGrid Columns="{Binding Columns}" />
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Border Background="{DynamicResource Brush.Card}" CornerRadius="9" Padding="8" Margin="4">
+                                                                        <Grid>
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="Auto" />
+                                                                                <ColumnDefinition Width="*" />
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <Grid Width="40" Height="40" VerticalAlignment="Center">
+                                                                                <controls:RingGauge Value="{Binding Value}"
+                                                                                                    Thickness="4"
+                                                                                                    TrackBrush="{DynamicResource Brush.Gauge.Track}"
+                                                                                                    FillBrush="{Binding Brush}" />
+                                                                                <TextBlock Text="{Binding PercentText}"
+                                                                                           FontSize="10"
+                                                                                           FontWeight="Bold"
+                                                                                           HorizontalAlignment="Center"
+                                                                                           VerticalAlignment="Center" />
+                                                                            </Grid>
+                                                                            <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                                                <TextBlock Text="{Binding Label}"
+                                                                                           FontSize="10.5"
+                                                                                           FontWeight="SemiBold"
+                                                                                           Style="{StaticResource Text.Secondary}"
+                                                                                           TextTrimming="CharacterEllipsis" />
+                                                                                <TextBlock Text="{Binding RemainingText}"
+                                                                                           FontSize="13"
+                                                                                           FontWeight="Bold"
+                                                                                           Margin="0,1,0,0"
+                                                                                           TextTrimming="CharacterEllipsis" />
+                                                                                <TextBlock Text="{Binding ResetText}"
+                                                                                           ToolTip="{Binding ResetTooltip}"
+                                                                                           FontSize="10.5"
+                                                                                           Style="{StaticResource Text.Secondary}"
+                                                                                           Margin="0,1,0,0"
+                                                                                           TextTrimming="CharacterEllipsis" />
+                                                                            </StackPanel>
+                                                                        </Grid>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- Codex 토큰 통계 -->
+                                    <ItemsControl ItemsSource="{Binding Metrics}"
+                                                  Margin="-4,-4,-4,4"
+                                                  Focusable="False"
+                                                  Visibility="{Binding HasMetrics, Converter={StaticResource BoolToVisibility}}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Rows="1" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource Brush.Section}" CornerRadius="10" Padding="9" Margin="4">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Glyph}" FontFamily="{Binding GlyphFont}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding GlyphBrush}" />
+                                                        <TextBlock Text="{Binding Value}" FontSize="13" FontWeight="Bold" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" />
+                                                        <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                                            <TextBlock Text="{Binding Title}" FontSize="10.5" Style="{StaticResource Text.Secondary}" />
+                                                            <TextBlock Text="&#xE946;"
+                                                                       Style="{StaticResource Text.Icon}"
+                                                                       FontSize="10.5"
+                                                                       Margin="3,1,0,0"
+                                                                       Cursor="Help"
+                                                                       Foreground="{DynamicResource Brush.TextSecondary}"
+                                                                       ToolTipService.InitialShowDelay="100"
+                                                                       ToolTipService.ShowDuration="60000"
+                                                                       Visibility="{Binding HasInfo, Converter={StaticResource BoolToVisibility}}">
+                                                                <TextBlock.ToolTip>
+                                                                    <StackPanel MaxWidth="280">
+                                                                        <TextBlock Text="{Binding InfoTitle}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                                                        <TextBlock Text="{Binding InfoText}" TextWrapping="Wrap" />
+                                                                    </StackPanel>
+                                                                </TextBlock.ToolTip>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- Claude 추가 사용량 -->
+                                    <ItemsControl ItemsSource="{Binding Notes}"
+                                                  Focusable="False"
+                                                  Visibility="{Binding HasNotes, Converter={StaticResource BoolToVisibility}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource Brush.Section}" CornerRadius="10" Padding="9" Margin="0,0,0,8">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource Text.Icon}" FontSize="13" Foreground="{Binding GlyphBrush}" />
+                                                        <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                                            <TextBlock Text="{Binding Title}" FontSize="11.5" FontWeight="SemiBold" />
+                                                            <TextBlock Text="{Binding Detail}"
+                                                                       FontSize="10.5"
+                                                                       Margin="0,2,0,0"
+                                                                       Style="{StaticResource Text.Secondary}"
+                                                                       Visibility="{Binding HasDetail, Converter={StaticResource BoolToVisibility}}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <!-- 불러오는 중(한 줄) -->
+                                <Border Background="{DynamicResource Brush.Section}"
+                                        CornerRadius="10"
+                                        MinHeight="36"
+                                        Padding="10,0"
+                                        Margin="0,0,0,8"
+                                        Visibility="{Binding ShowInlineLoading, Converter={StaticResource BoolToVisibility}}">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="&#xE72C;"
+                                                   Style="{StaticResource Text.Icon}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource Brush.TextSecondary}"
+                                                   RenderTransformOrigin="0.5,0.5">
+                                            <TextBlock.RenderTransform>
+                                                <RotateTransform />
+                                            </TextBlock.RenderTransform>
+                                            <TextBlock.Triggers>
+                                                <EventTrigger RoutedEvent="Loaded">
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.Angle"
+                                                                             From="0"
+                                                                             To="360"
+                                                                             Duration="0:0:1"
+                                                                             RepeatBehavior="Forever" />
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </EventTrigger>
+                                            </TextBlock.Triggers>
+                                        </TextBlock>
+                                        <TextBlock Text="불러오는 중…" FontSize="11.5" Margin="8,0,0,0" Style="{StaticResource Text.Secondary}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- 아직 값이 없음(한 줄) -->
+                                <Border Background="{DynamicResource Brush.Section}"
+                                        CornerRadius="10"
+                                        MinHeight="36"
+                                        Padding="10,0,6,0"
+                                        Margin="0,0,0,8"
+                                        Visibility="{Binding ShowInlineEmpty, Converter={StaticResource BoolToVisibility}}">
+                                    <Grid VerticalAlignment="Center">
+                                        <TextBlock Text="아직 불러온 사용량이 없습니다." FontSize="11.5" VerticalAlignment="Center" Style="{StaticResource Text.Secondary}" />
+                                        <Button Content="불러오기"
+                                                Style="{StaticResource SmallButton}"
+                                                HorizontalAlignment="Right"
+                                                Tag="{Binding Id}"
+                                                Click="RefreshProvider_Click" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- 오류 -->
+                                <Border Background="{DynamicResource Brush.ErrorBackground}"
+                                        CornerRadius="9"
+                                        Padding="8"
+                                        Margin="0,0,0,8"
+                                        Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="&#xE7BA;"
+                                                   Style="{StaticResource Text.Icon}"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Top"
+                                                   Margin="0,1,0,0"
+                                                   Foreground="{DynamicResource Brush.ErrorIcon}" />
+                                        <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                            <TextBlock Text="{Binding ErrorMessage}" FontSize="11.5" TextWrapping="Wrap" />
+                                            <Button Content="{Binding SetupActionText}"
+                                                    Style="{StaticResource AccentButton}"
+                                                    Padding="10,3"
+                                                    Margin="0,7,0,0"
+                                                    FontSize="11.5"
+                                                    HorizontalAlignment="Left"
+                                                    Tag="{Binding Id}"
+                                                    ToolTip="공식 CLI의 설치·로그인을 터미널 창에서 시작합니다"
+                                                    Visibility="{Binding ShowSetupAction, Converter={StaticResource BoolToVisibility}}"
+                                                    Click="Setup_Click" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- 아래쪽: 새로고침 · 숨기기 · 더 보기 -->
+            <Border Height="1" Background="{DynamicResource Brush.Divider}" Margin="0,4,0,6" />
+            <Grid>
+                <Button Style="{StaticResource FlatButton}"
+                        HorizontalAlignment="Left"
+                        IsEnabled="{Binding CanRefreshAll}"
+                        Click="RefreshAll_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE72C;" Style="{StaticResource Text.Icon}" FontSize="12" />
+                        <TextBlock Text="새로고침" Margin="6,0,0,0" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="HideButton"
+                            Style="{StaticResource FlatButton}"
+                            ToolTip="작업 표시줄과 팝업에서 숨길 에이전트"
+                            Click="Hide_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding HideButtonText}" FontSize="11.5" Style="{StaticResource Text.Secondary}" VerticalAlignment="Center" />
+                            <TextBlock Text="&#xE70D;" Style="{StaticResource Text.Icon}" FontSize="9" Margin="4,1,0,0" Foreground="{DynamicResource Brush.TextSecondary}" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="MoreButton"
+                            Style="{StaticResource FlatButton}"
+                            ToolTip="설정"
+                            Margin="2,0,0,0"
+                            Click="More_Click">
+                        <TextBlock Text="&#xE712;" Style="{StaticResource Text.Icon}" FontSize="14" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>

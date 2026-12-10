@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.1.0</Version>
+    <Product>Agent Meter</Product>
+    <Company>Agent Meter</Company>
+    <Authors>Agent Meter contributors</Authors>
+    <Deterministic>true</Deterministic>
+    <!-- 프레임워크의 위성(번역) 리소스 어셈블리를 배포물에서 뺍니다. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

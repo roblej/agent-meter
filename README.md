@@ -7,7 +7,7 @@
 | 플랫폼 | 디렉터리 | 설명 |
 | --- | --- | --- |
 | **macOS** | [`mac/`](mac/) | 통합 네이티브 Swift 메뉴 막대 앱 (`AgentMeter`) |
-| **Windows** | [`windows/`](windows/) | Windows 버전 작업 예정 공간 |
+| **Windows** | [`windows/`](windows/) | 작업 표시줄에 표시하는 .NET(WPF) 앱 (`AgentMeter`) ([README](windows/README.md)) |
 
 ## 주요 기능 (macOS)
 
@@ -42,6 +42,14 @@ make -C mac app
 make -C mac run
 ```
 
+## Windows
+
+[`windows/`](windows/)의 Windows 앱은 작업 표시줄의 알림 영역 왼쪽 빈칸에 에이전트별 남은 %를 표시하고, 누르면 macOS 앱과 같은 세로 통합 팝업을 엽니다. 절반 넘게 쓴 5시간·주간 한도가 다시 차면 Windows 알림을 보내고, 각 공식 CLI의 설치·로그인을 시작하는 **에이전트 연결** 메뉴도 있습니다. 요구 사항과 동작 방식은 [windows/README.md](windows/README.md)를 참고하세요.
+
+```powershell
+irm https://raw.githubusercontent.com/roblej/agent-meter/main/windows/scripts/install.ps1 | iex
+```
+
 ## 릴리스 배포
 
-`v*` 태그(예: `v0.2.0`)를 푸시하거나 GitHub Actions의 `Release` 워크플로를 수동 실행하면 `AgentMeter.zip` Universal 바이너리를 자동 빌드해 GitHub Releases에 업로드합니다.
+`v*` 태그(예: `v0.2.0`)를 푸시하거나 GitHub Actions의 `Release` 워크플로를 수동 실행하면 macOS용 `AgentMeter.zip` Universal 바이너리와 Windows용 `AgentMeter-win-x64.zip`·`AgentMeter-win-arm64.zip`을 자동 빌드해 GitHub Releases에 업로드합니다.

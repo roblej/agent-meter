@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AgentMeter.App/AgentMeter.App.csproj" />
+    <Project Path="src/AgentMeter.Core/AgentMeter.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AgentMeter.Core.Tests/AgentMeter.Core.Tests.csproj" />
+  </Folder>
+</Solution>
