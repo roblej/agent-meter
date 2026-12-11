@@ -26,6 +26,8 @@
 
 ## 설치 및 실행
 
+### Mac 설치
+
 GitHub Releases에 미리 빌드된 앱 바이너리를 내려받아 `~/Applications`에 설치하므로 Xcode가 필요하지 않습니다.
 
 ```bash
@@ -34,15 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/mac/scripts
 
 > **키체인 접근 안내**: Claude가 활성화된 상태에서 최초 조회 시 macOS에서 `Claude Code-credentials` 키체인 접근 허용 팝업이 표시될 수 있습니다. Codex(`codex app-server`)·Agy(`agy usage --json`)와 달리 Claude Code CLI는 비대화형 한도 조회 명령을 제공하지 않아, `AgentMeter`가 macOS 키체인에 저장된 Claude Code OAuth 토큰을 읽기 전용으로 가져와 Anthropic 공식 한도 API(`api.anthropic.com`)를 직접 호출하기 때문입니다. 요청 앱이 `AgentMeter`인지 확인한 뒤 **항상 허용**을 선택해 주세요. Claude를 사용하지 않는 경우 팝오버 하단 **숨기기** 메뉴에서 Claude를 숨기면 키체인 접근이 발생하지 않습니다.
 
-## 로컬 빌드 및 테스트
-
-```bash
-make -C mac test
-make -C mac app
-make -C mac run
-```
-
-## Windows
+### Windows 설치
 
 [`windows/`](windows/)의 Windows 앱은 작업 표시줄의 알림 영역 왼쪽 빈칸에 에이전트별 남은 %를 표시하고, 누르면 macOS 앱과 같은 세로 통합 팝업을 엽니다. 절반 넘게 쓴 5시간·주간 한도가 다시 차면 Windows 알림을 보내고, 각 공식 CLI의 설치·로그인을 시작하는 **에이전트 연결** 메뉴도 있습니다. 요구 사항과 동작 방식은 [windows/README.md](windows/README.md)를 참고하세요.
 
