@@ -37,26 +37,79 @@ struct CodexUsageSnapshot: Equatable, Sendable {
         var id: String { startDate }
     }
 
-    let usedPercent: Int
-    let windowDurationMinutes: Int64?
-    let resetsAt: Date?
+    struct RateWindow: Equatable, Identifiable, Sendable {
+        let id: String
+        let usedPercent: Int
+        let windowDurationMinutes: Int64?
+        let resetsAt: Date?
+
+        var remainingPercent: Int {
+            max(0, 100 - usedPercent)
+        }
+
+        var label: String {
+            guard let minutes = windowDurationMinutes else { return "사용 한도" }
+            let days = minutes / (60 * 24)
+            if days > 0 { return "\(days)일 한도" }
+            let hours = minutes / 60
+            if hours > 0 { return "\(hours)시간 한도" }
+            return "\(minutes)분 한도"
+        }
+
+        var shortTag: String? {
+            guard let minutes = windowDurationMinutes else { return nil }
+            let days = minutes / (60 * 24)
+            if days > 0 { return "\(days)d" }
+            let hours = minutes / 60
+            if hours > 0 { return "\(hours)h" }
+            return "\(minutes)m"
+        }
+    }
+
+    let primary: RateWindow
+    let secondary: RateWindow?
     let planType: String?
     let todayTokens: Int64
     let lifetimeTokens: Int64?
     let currentStreakDays: Int64?
     let dailyUsage: [DailyUsage]
 
+    var usedPercent: Int {
+        primary.usedPercent
+    }
+
+    var windowDurationMinutes: Int64? {
+        primary.windowDurationMinutes
+    }
+
+    var resetsAt: Date? {
+        primary.resetsAt
+    }
+
     var remainingPercent: Int {
-        max(0, 100 - usedPercent)
+        primary.remainingPercent
     }
 
     var windowLabel: String {
-        guard let minutes = windowDurationMinutes else { return "사용 한도" }
-        let days = minutes / (60 * 24)
-        if days > 0 { return "\(days)일 한도" }
-        let hours = minutes / 60
-        if hours > 0 { return "\(hours)시간 한도" }
-        return "\(minutes)분 한도"
+        primary.label
+    }
+
+    var orderedWindows: [RateWindow] {
+        [primary, secondary]
+            .compactMap { $0 }
+            .sorted { ($0.windowDurationMinutes ?? Int64.max) < ($1.windowDurationMinutes ?? Int64.max) }
+    }
+
+    var headlineRemainingPercent: Int {
+        orderedWindows.map(\.remainingPercent).min() ?? primary.remainingPercent
+    }
+
+    var stackedReadout: [(label: String, remainingPercent: Int)]? {
+        let windows = orderedWindows
+        guard windows.count >= 2 else { return nil }
+        return windows.prefix(2).map { window in
+            (label: window.shortTag ?? window.label, remainingPercent: window.remainingPercent)
+        }
     }
 }
 

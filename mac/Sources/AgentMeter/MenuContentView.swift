@@ -200,32 +200,48 @@ struct MenuContentView: View {
         }
     }
 
+    @ViewBuilder
     private func codexUsageCard(_ snapshot: CodexUsageSnapshot) -> some View {
-        HStack(spacing: 14) {
-            progressRing(
-                percent: snapshot.remainingPercent,
-                size: 52,
-                lineWidth: 5,
-                fontSize: 13
-            )
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(snapshot.windowLabel)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Text("\(snapshot.remainingPercent)% 남음")
-                    .font(.headline.weight(.bold))
-                if let resetsAt = snapshot.resetsAt {
-                    Text("초기화까지 \(resetsAt, style: .relative)")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+        let windows = snapshot.orderedWindows
+        if windows.count > 1 {
+            HStack(spacing: 8) {
+                ForEach(windows) { window in
+                    quotaCard(
+                        label: window.label,
+                        remainingPercent: window.remainingPercent,
+                        resetsAt: window.resetsAt
+                    )
                 }
             }
+            .padding(10)
+            .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
+        } else {
+            HStack(spacing: 14) {
+                progressRing(
+                    percent: snapshot.remainingPercent,
+                    size: 52,
+                    lineWidth: 5,
+                    fontSize: 13
+                )
 
-            Spacer()
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(snapshot.windowLabel)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text("\(snapshot.remainingPercent)% 남음")
+                        .font(.headline.weight(.bold))
+                    if let resetsAt = snapshot.resetsAt {
+                        Text("초기화까지 \(resetsAt, style: .relative)")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                Spacer()
+            }
+            .padding(10)
+            .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
         }
-        .padding(10)
-        .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func codexTokenCards(_ snapshot: CodexUsageSnapshot) -> some View {

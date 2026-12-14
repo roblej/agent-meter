@@ -85,7 +85,12 @@ enum StatusBarRenderer {
             } else {
                 snapshot = nil
             }
-            let text = snapshot.map { "\($0.remainingPercent)%" }
+            if let snapshot,
+               let stacked = snapshot.stackedReadout,
+               stacked.count == 2 {
+                return makeStackedSegment(provider: .codex, top: stacked[0], bottom: stacked[1])
+            }
+            let text = snapshot.map { "\($0.headlineRemainingPercent)%" }
             let summary = accessibilitySummary(
                 name: provider.displayName,
                 valueText: text,
@@ -131,7 +136,11 @@ enum StatusBarRenderer {
             if let snapshot,
                let fiveHour = snapshot.fiveHourRemainingPercent,
                let weekly = snapshot.weeklyRemainingPercent {
-                return makeStackedAgySegment(fiveHour: fiveHour, weekly: weekly)
+                return makeStackedSegment(
+                    provider: .agy,
+                    top: ("5h", fiveHour),
+                    bottom: ("7d", weekly)
+                )
             }
 
             let text: String?
@@ -206,11 +215,20 @@ enum StatusBarRenderer {
         }
     }
 
-    private static func makeStackedAgySegment(fiveHour: Int, weekly: Int) -> Segment {
+    private static func makeStackedSegment(
+        provider: AgentProvider,
+        top: (label: String, remainingPercent: Int),
+        bottom: (label: String, remainingPercent: Int)
+    ) -> Segment {
         let starOuter: CGFloat = 9.5
         let starInner: CGFloat = 2.25
         let starCenterOffsetX: CGFloat = 9.5
-        let textOffsetX: CGFloat = starCenterOffsetX + starOuter + 4.0
+        let textOffsetX: CGFloat = switch provider {
+        case .agy:
+            starCenterOffsetX + starOuter + 4.0
+        case .codex, .claude:
+            iconSize + iconTextGap
+        }
 
         let labelAttrs: [NSAttributedString.Key: Any] = [
             .font: stackedLabelFont,
@@ -221,10 +239,10 @@ enum StatusBarRenderer {
             .foregroundColor: NSColor.labelColor,
         ]
 
-        let topLabel = NSAttributedString(string: "5h", attributes: labelAttrs)
-        let bottomLabel = NSAttributedString(string: "7d", attributes: labelAttrs)
-        let topValue = NSAttributedString(string: "\(fiveHour)%", attributes: valueAttrs)
-        let bottomValue = NSAttributedString(string: "\(weekly)%", attributes: valueAttrs)
+        let topLabel = NSAttributedString(string: top.label, attributes: labelAttrs)
+        let bottomLabel = NSAttributedString(string: bottom.label, attributes: labelAttrs)
+        let topValue = NSAttributedString(string: "\(top.remainingPercent)%", attributes: valueAttrs)
+        let bottomValue = NSAttributedString(string: "\(bottom.remainingPercent)%", attributes: valueAttrs)
 
         let labelWidth = ceil(max(topLabel.size().width, bottomLabel.size().width))
         let valueWidth = ceil(max(topValue.size().width, bottomValue.size().width))
@@ -242,15 +260,22 @@ enum StatusBarRenderer {
 
         return Segment(
             width: totalWidth,
-            accessibilitySummary: "Agy 5h \(fiveHour)% 7d \(weekly)%"
+            accessibilitySummary: "\(provider.displayName) \(top.label) \(top.remainingPercent)% \(bottom.label) \(bottom.remainingPercent)%"
         ) { originX in
-            NSColor.labelColor.setFill()
-            drawGeminiStar(
-                cx: originX + starCenterOffsetX,
-                cy: barHeight / 2.0,
-                outer: starOuter,
-                inner: starInner
-            )
+            switch provider {
+            case .codex:
+                drawCodexBlossom(cx: originX + iconSize / 2.0, cy: barHeight / 2.0)
+            case .claude:
+                drawClaudeStarburst(cx: originX + iconSize / 2.0, cy: barHeight / 2.0)
+            case .agy:
+                NSColor.labelColor.setFill()
+                drawGeminiStar(
+                    cx: originX + starCenterOffsetX,
+                    cy: barHeight / 2.0,
+                    outer: starOuter,
+                    inner: starInner
+                )
+            }
 
             let textStartX = originX + textOffsetX
             let valueRightX = textStartX + labelWidth + columnGap + valueWidth

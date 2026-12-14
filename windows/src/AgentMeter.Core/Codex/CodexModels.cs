@@ -24,6 +24,24 @@ public sealed record CodexRateWindow(int UsedPercent, long? WindowDurationMinute
             return hours > 0 ? $"{hours}시간 한도" : $"{minutes}분 한도";
         }
     }
+
+    public string? ShortTag
+    {
+        get
+        {
+            if (WindowDurationMinutes is not { } minutes)
+            {
+                return null;
+            }
+            var days = minutes / (60 * 24);
+            if (days > 0)
+            {
+                return $"{days}d";
+            }
+            var hours = minutes / 60;
+            return hours > 0 ? $"{hours}h" : $"{minutes}m";
+        }
+    }
 }
 
 public sealed record CodexUsageSnapshot(

@@ -9,11 +9,12 @@ enum CodexProtocolParser {
     ) throws -> CodexUsageSnapshot {
         guard
             let rateLimit = preferredRateLimit(in: rateLimitsResult),
-            let primary = rateLimit["primary"] as? [String: Any],
-            let usedPercent = integer(primary["usedPercent"])
+            let primary = parseWindow(rateLimit["primary"], id: "primary")
         else {
             throw CodexUsageError.invalidResponse
         }
+
+        let secondary = parseWindow(rateLimit["secondary"], id: "secondary")
 
         let summary = usageResult["summary"] as? [String: Any] ?? [:]
         let dailyRows = usageResult["dailyUsageBuckets"] as? [[String: Any]] ?? []
@@ -31,14 +32,28 @@ enum CodexProtocolParser {
         let todayTokens = dailyUsage.first(where: { $0.startDate == todayKey })?.tokens ?? 0
 
         return CodexUsageSnapshot(
-            usedPercent: min(100, max(0, usedPercent)),
-            windowDurationMinutes: int64(primary["windowDurationMins"]),
-            resetsAt: int64(primary["resetsAt"]).map { Date(timeIntervalSince1970: TimeInterval($0)) },
+            primary: primary,
+            secondary: secondary,
             planType: rateLimit["planType"] as? String,
             todayTokens: todayTokens,
             lifetimeTokens: int64(summary["lifetimeTokens"]),
             currentStreakDays: int64(summary["currentStreakDays"]),
             dailyUsage: Array(dailyUsage.suffix(14))
+        )
+    }
+
+    private static func parseWindow(_ raw: Any?, id: String) -> CodexUsageSnapshot.RateWindow? {
+        guard
+            let dict = raw as? [String: Any],
+            let usedPercent = integer(dict["usedPercent"])
+        else {
+            return nil
+        }
+        return CodexUsageSnapshot.RateWindow(
+            id: id,
+            usedPercent: min(100, max(0, usedPercent)),
+            windowDurationMinutes: int64(dict["windowDurationMins"]),
+            resetsAt: int64(dict["resetsAt"]).map { Date(timeIntervalSince1970: TimeInterval($0)) }
         )
     }
 

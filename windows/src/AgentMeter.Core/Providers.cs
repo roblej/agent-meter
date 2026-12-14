@@ -150,6 +150,9 @@ public static class MeterMapper
             windows.Add(snapshot.Secondary);
         }
         var ordered = windows.OrderBy(window => window.WindowDurationMinutes ?? long.MaxValue).ToList();
+        IReadOnlyList<(string Label, int Percent)>? stacked = ordered.Count >= 2
+            ? ordered.Take(2).Select(window => (window.ShortTag ?? MeterText.ShortLabel(window.Label), window.RemainingPercent)).ToList()
+            : null;
 
         return new MeterView
         {
@@ -163,6 +166,7 @@ public static class MeterMapper
             ],
             HeadlineRemainingPercent = snapshot.HeadlineRemainingPercent,
             Summary = string.Join(" · ", ordered.Select(window => $"{MeterText.ShortLabel(window.Label)} {window.RemainingPercent}%")),
+            StackedReadout = stacked,
         };
     }
 

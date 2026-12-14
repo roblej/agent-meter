@@ -93,6 +93,7 @@ public class CodexProtocolParserTests
         Assert.Equal("7일 한도", snapshot.Secondary?.Label);
         Assert.Equal(new[] { "5시간 한도", "7일 한도" }, view.Sections[0].Gauges.Select(gauge => gauge.Label).ToArray());
         Assert.Equal("5시간 70% · 7일 15%", view.Summary);
+        Assert.Equal([("5h", 70), ("7d", 15)], view.StackedReadout);
         // macOS 통합 앱처럼 Codex 한도는 제목 없는 큰 카드로 보여 줍니다.
         Assert.True(view.Sections[0].Prominent);
     }

@@ -92,4 +92,57 @@ final class CodexProtocolParserTests: XCTestCase {
             )
         )
     }
+
+    func testParsesPrimaryAndSecondaryWindowsInDurationOrder() throws {
+        let rateLimits: [String: Any] = [
+            "rateLimits": [
+                "primary": [
+                    "usedPercent": 14,
+                    "windowDurationMins": 300,
+                    "resetsAt": 1_797_237_044
+                ],
+                "secondary": [
+                    "usedPercent": 97,
+                    "windowDurationMins": 10_080,
+                    "resetsAt": 1_797_653_097
+                ],
+                "planType": "plus"
+            ]
+        ]
+
+        let snapshot = try CodexProtocolParser.makeSnapshot(
+            rateLimitsResult: rateLimits,
+            usageResult: [:]
+        )
+
+        XCTAssertEqual(snapshot.orderedWindows.map(\.label), ["5시간 한도", "7일 한도"])
+        XCTAssertEqual(snapshot.orderedWindows.map(\.remainingPercent), [86, 3])
+        XCTAssertEqual(snapshot.headlineRemainingPercent, 3)
+        XCTAssertEqual(snapshot.stackedReadout?.map(\.label), ["5h", "7d"])
+        XCTAssertEqual(snapshot.stackedReadout?.map(\.remainingPercent), [86, 3])
+    }
+
+    func testSortsReversedPrimaryAndSecondaryWindowsByDuration() throws {
+        let rateLimits: [String: Any] = [
+            "rateLimits": [
+                "primary": [
+                    "usedPercent": 97,
+                    "windowDurationMins": 10_080
+                ],
+                "secondary": [
+                    "usedPercent": 14,
+                    "windowDurationMins": 300
+                ]
+            ]
+        ]
+
+        let snapshot = try CodexProtocolParser.makeSnapshot(
+            rateLimitsResult: rateLimits,
+            usageResult: [:]
+        )
+
+        XCTAssertEqual(snapshot.orderedWindows.map(\.label), ["5시간 한도", "7일 한도"])
+        XCTAssertEqual(snapshot.stackedReadout?.map(\.label), ["5h", "7d"])
+        XCTAssertEqual(snapshot.stackedReadout?.map(\.remainingPercent), [86, 3])
+    }
 }

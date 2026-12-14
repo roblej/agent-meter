@@ -110,9 +110,8 @@ final class AgentMeterStoreTests: XCTestCase {
         switch provider {
         case .codex:
             return .codex(CodexUsageSnapshot(
-                usedPercent: 10,
-                windowDurationMinutes: 300,
-                resetsAt: nil,
+                primary: .init(id: "primary", usedPercent: 10, windowDurationMinutes: 300, resetsAt: nil),
+                secondary: nil,
                 planType: "plus",
                 todayTokens: 1000,
                 lifetimeTokens: 5000,

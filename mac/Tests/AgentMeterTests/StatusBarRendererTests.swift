@@ -57,11 +57,45 @@ final class StatusBarRendererTests: XCTestCase {
         )
     }
 
+    func testCombinedStatusImageRendersStackedCodexWhenBothWindowsPresent() {
+        let singleCodex = CodexUsageSnapshot(
+            primary: .init(id: "primary", usedPercent: 14, windowDurationMinutes: 300, resetsAt: nil),
+            secondary: nil,
+            planType: "plus",
+            todayTokens: 0,
+            lifetimeTokens: nil,
+            currentStreakDays: nil,
+            dailyUsage: []
+        )
+        let stackedCodex = CodexUsageSnapshot(
+            primary: .init(id: "primary", usedPercent: 14, windowDurationMinutes: 300, resetsAt: nil),
+            secondary: .init(id: "secondary", usedPercent: 97, windowDurationMinutes: 10_080, resetsAt: nil),
+            planType: "plus",
+            todayTokens: 0,
+            lifetimeTokens: nil,
+            currentStreakDays: nil,
+            dailyUsage: []
+        )
+
+        let singleImage = StatusBarRenderer.makeCombinedStatusImage(
+            providers: [.codex],
+            states: [.codex: ProviderState(snapshot: .codex(singleCodex), isLoading: false, errorMessage: nil, lastUpdated: Date())]
+        )
+        let stackedImage = StatusBarRenderer.makeCombinedStatusImage(
+            providers: [.codex],
+            states: [.codex: ProviderState(snapshot: .codex(stackedCodex), isLoading: false, errorMessage: nil, lastUpdated: Date())]
+        )
+
+        XCTAssertTrue(stackedImage.isTemplate)
+        XCTAssertEqual(stackedImage.size.height, 22.0)
+        XCTAssertEqual(stackedImage.accessibilityDescription, "Codex 5h 86% 7d 3%")
+        XCTAssertGreaterThan(stackedImage.size.width, singleImage.size.width)
+    }
+
     private func makeSampleStates() -> [AgentProvider: ProviderState] {
         let codex = CodexUsageSnapshot(
-            usedPercent: 6,
-            windowDurationMinutes: 300,
-            resetsAt: nil,
+            primary: .init(id: "primary", usedPercent: 6, windowDurationMinutes: 300, resetsAt: nil),
+            secondary: nil,
             planType: "plus",
             todayTokens: 12_345,
             lifetimeTokens: 98_765,
