@@ -9,7 +9,7 @@ Windows 작업 표시줄에서 AI 코딩 에이전트(Codex, Claude Code, Antigr
 - **작업 표시줄 위젯**: 알림 영역(`^`) 바로 왼쪽 빈칸에 macOS 상단바 위젯과 같은 모양으로 표시합니다. 칸마다 **에이전트 로고 + 남은 %**(가장 빠듯한 한도 기준)를 쓰고, 칸 사이는 얇은 구분선으로 나눕니다.
   - 로고: 꽃 = Codex(GPT), 빛살 = Claude, 별 = Agy(Antigravity · Gemini, `5h / 7d` 두 줄)
   - 40% 이하는 주황, 15% 이하는 빨강 글자로 바뀝니다. 불러오는 중·오류일 때는 로고 대신 기호가 나옵니다.
-- **세로 통합 팝업**: 위젯을 누르면 하나의 팝업에 에이전트별 구역이 세로로 쌓입니다. 구역마다 요금제 배지, 업데이트 시각, 개별 새로고침이 있고 한도 게이지, 초기화까지 남은 시간, 모델별 한도, Codex 토큰 통계, Claude 추가 사용량을 보여 줍니다. 길면 스크롤됩니다. 다른 곳을 누르거나 위젯을 다시 누르면 닫힙니다.
+- **세로 통합 팝업**: 위젯을 누르면 하나의 팝업에 에이전트별 구역이 세로로 쌓입니다. 구역마다 요금제 배지, 업데이트 시각, 개별 새로고침이 있고 한도 게이지, 초기화까지 남은 시간, 모델별 한도, Claude 추가 사용량을 보여 줍니다. 길면 스크롤됩니다. 다른 곳을 누르거나 위젯을 다시 누르면 닫힙니다.
 - **숨기기**: 팝업 아래쪽 **숨기기** 메뉴(또는 오른쪽 클릭 → 에이전트 숨기기)로 에이전트를 위젯과 팝업에서 뺄 수 있습니다(최소 1개 표시). 숨긴 에이전트는 자동 조회하지 않습니다.
 - **트레이 아이콘(대체 표시)**: 작업 표시줄에 자리가 없거나(앱 아이콘이 많을 때, 세로 작업 표시줄) "작업 표시줄에 표시"를 끄면, 가장 빠듯한 남은 %를 그린 트레이 아이콘 하나로 대신 보여 줍니다.
 - **한도 알림**: 절반 넘게 쓴 5시간·주간 한도가 초기화되어 다시 차면 Windows 알림을 보냅니다(아래 "한도 알림에 대해" 참고).
@@ -25,7 +25,7 @@ Windows 작업 표시줄에서 AI 코딩 에이전트(Codex, Claude Code, Antigr
 | 에이전트 | 조회 방식 | Windows에서 찾는 위치 |
 | --- | --- | --- |
 | Claude Code | `%USERPROFILE%\.claude\.credentials.json`의 OAuth 토큰으로 `api.anthropic.com/api/oauth/usage` 호출 | `CLAUDE_OAUTH_TOKEN` / `CLAUDE_CODE_OAUTH_TOKEN` 환경 변수, `CLAUDE_CONFIG_DIR`, `~\.claude` |
-| Codex (GPT) | `codex app-server --stdio` JSON-RPC (`account/rateLimits/read`, `account/usage/read`) | `CODEX_PATH`, npm 전역 설치(`%APPDATA%\npm`), `PATH` |
+| Codex (GPT) | `codex app-server --stdio` JSON-RPC (`account/rateLimits/read`) | `CODEX_PATH`, npm 전역 설치(`%APPDATA%\npm`), `PATH` |
 | Agy (Antigravity CLI) | `agy usage --json` | `AGY_PATH`, `%LOCALAPPDATA%\agy\bin`(공식 설치 위치), `PATH`, winget 설치 폴더 |
 
 - **GPT**: Codex 칸이 ChatGPT 계정으로 로그인한 Codex의 5시간·주간 한도를 보여 줍니다. ChatGPT 웹 채팅 한도나 OpenAI API 요금은 아닙니다.
@@ -166,5 +166,4 @@ windows/
 - 공식 CLI 설치·로그인을 터미널에서 시작하는 "에이전트 연결" 메뉴를 추가했습니다(Agy 는 winget 으로 설치).
 - 절반 넘게 쓴 한도가 다시 차면 Windows 알림을 보냅니다(macOS 판에는 없음).
 - Codex 응답에 보조 한도(`secondary`, 예: 주간)가 있으면 함께 보여 주고, 대표 숫자는 둘 중 더 빠듯한 값을 씁니다.
-- Codex `account/usage/read`만 실패하면 한도는 그대로 보여 주고 토큰 통계만 `-`로 둡니다.
 - Agy 출력에 로그 줄과 여러 줄 JSON이 섞여 있어도 읽습니다.

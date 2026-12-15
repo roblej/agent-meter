@@ -182,6 +182,9 @@ internal static class TaskbarBandRenderer
             case ProviderId.Claude:
                 DrawClaudeStarburst(graphics, palette.Primary, cx, cy, scale);
                 break;
+            case ProviderId.OpenCode:
+                DrawOpenCodeMark(graphics, palette.Primary, cx, cy, scale);
+                break;
             default:
                 var stacked = item.Stacked is { Count: > 0 };
                 DrawFourPointStar(graphics, palette.Primary, cx, cy, (stacked ? 8.6f : 7.4f) * scale, (stacked ? 2.05f : 1.75f) * scale);
@@ -229,6 +232,24 @@ internal static class TaskbarBandRenderer
         var core = 2.35f * scale;
         using var brush = new SolidBrush(color);
         graphics.FillEllipse(brush, cx - core, cy - core, core * 2, core * 2);
+    }
+
+    /// <summary>macOS StatusBarRenderer.drawOpenCodeMark 와 같은 중첩 사각형 마크.</summary>
+    private static void DrawOpenCodeMark(Graphics graphics, Color color, float cx, float cy, float scale)
+    {
+        var outerSize = 12f * scale;
+        var outerRect = new RectangleF(cx - outerSize / 2f, cy - outerSize / 2f, outerSize, outerSize);
+        using (var outer = RoundedRectangle(outerRect, 2f * scale))
+        using (var pen = new Pen(color, 1.4f * scale) { LineJoin = LineJoin.Round })
+        {
+            graphics.DrawPath(pen, outer);
+        }
+
+        var innerSize = 5.5f * scale;
+        var innerRect = new RectangleF(cx - innerSize / 2f, cy - innerSize / 2f, innerSize, innerSize);
+        using var inner = RoundedRectangle(innerRect, 0.6f * scale);
+        using var brush = new SolidBrush(color);
+        graphics.FillPath(brush, inner);
     }
 
     /// <summary>macOS StatusBarRenderer.drawGeminiStar 와 같은 네 갈래 별(Agy).</summary>

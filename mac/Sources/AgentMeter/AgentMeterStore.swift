@@ -32,6 +32,7 @@ final class AgentMeterStore: ObservableObject {
             let codexClient = CodexUsageClient()
             let claudeClient = ClaudeUsageClient()
             let agyClient = AgyUsageClient()
+            let openCodeClient = OpenCodeUsageClient()
             self.fetchHandler = { provider in
                 switch provider {
                 case .codex:
@@ -40,6 +41,8 @@ final class AgentMeterStore: ObservableObject {
                     return .claude(try await claudeClient.fetch())
                 case .agy:
                     return .agy(try await agyClient.fetch())
+                case .opencode:
+                    return .opencode(try await openCodeClient.fetch())
                 }
             }
         }

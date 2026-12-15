@@ -6,7 +6,6 @@ struct MenuContentView: View {
     @ObservedObject var store: AgentMeterStore
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginItemError: String?
-    @State private var isDailyUsageInfoPresented = false
     @State private var isPolicyInfoPresented = false
     @State private var selectedGroupInfoID: String?
 
@@ -156,6 +155,15 @@ struct MenuContentView: View {
                     .frame(width: 300, alignment: .leading)
                 }
             }
+        case .opencode(let opencode):
+            if let plan = opencode.planType {
+                Text(plan.uppercased())
+                    .font(.caption2.weight(.bold))
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(.teal.opacity(0.14), in: Capsule())
+                    .foregroundStyle(.teal)
+            }
         case nil:
             EmptyView()
         }
@@ -175,10 +183,7 @@ struct MenuContentView: View {
     private func providerBody(_ snapshot: ProviderSnapshot) -> some View {
         switch snapshot {
         case .codex(let codex):
-            VStack(spacing: 8) {
-                codexUsageCard(codex)
-                codexTokenCards(codex)
-            }
+            codexUsageCard(codex)
         case .claude(let claude):
             VStack(spacing: 8) {
                 if !claude.primaryWindows.isEmpty {
@@ -196,6 +201,10 @@ struct MenuContentView: View {
                 ForEach(agy.groups) { group in
                     agyGroupCard(group)
                 }
+            }
+        case .opencode(let opencode):
+            if !opencode.windows.isEmpty {
+                openCodeWindowSection(opencode)
             }
         }
     }
@@ -244,79 +253,6 @@ struct MenuContentView: View {
         }
     }
 
-    private func codexTokenCards(_ snapshot: CodexUsageSnapshot) -> some View {
-        HStack(spacing: 8) {
-            codexMetricCard(
-                title: "일일 토큰",
-                value: compact(snapshot.todayTokens),
-                icon: "bolt.fill",
-                color: .orange,
-                infoText: "OpenAI 일일 사용량은 태평양 시간(PT) 기준으로 집계됩니다. 한국 시간으로는 오후 4시(서머타임) 또는 오후 5시에 날짜가 변경됩니다."
-            )
-            codexMetricCard(
-                title: "누적 토큰",
-                value: snapshot.lifetimeTokens.map(compact) ?? "-",
-                icon: "sum",
-                color: .purple
-            )
-            codexMetricCard(
-                title: "연속 사용",
-                value: snapshot.currentStreakDays.map { "\($0)일" } ?? "-",
-                icon: "flame.fill",
-                color: .red
-            )
-        }
-    }
-
-    private func codexMetricCard(
-        title: String,
-        value: String,
-        icon: String,
-        color: Color,
-        infoText: String? = nil
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: icon)
-                .font(.caption)
-                .foregroundStyle(color)
-            Text(value)
-                .font(.subheadline.weight(.bold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            HStack(spacing: 3) {
-                Text(title)
-                if let infoText {
-                    Button {
-                        isDailyUsageInfoPresented.toggle()
-                    } label: {
-                        Image(systemName: "info.circle")
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("일일 토큰 집계 기준")
-                    .popover(isPresented: $isDailyUsageInfoPresented, arrowEdge: .bottom) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("일일 토큰 집계 기준")
-                                .font(.headline)
-                            Text(infoText)
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(14)
-                        .frame(width: 280, alignment: .leading)
-                        .onDisappear {
-                            isDailyUsageInfoPresented = false
-                        }
-                    }
-                }
-            }
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(9)
-        .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
-    }
-
     private func claudeWindowSection(title: String, windows: [ClaudeUsageSnapshot.QuotaWindow]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
@@ -325,6 +261,32 @@ struct MenuContentView: View {
 
             HStack(spacing: 8) {
                 ForEach(windows) { window in
+                    quotaCard(
+                        label: window.label,
+                        remainingPercent: window.remainingPercent,
+                        resetsAt: window.resetsAt
+                    )
+                }
+            }
+        }
+        .padding(10)
+        .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func openCodeWindowSection(_ snapshot: OpenCodeUsageSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("전체 사용 한도")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: 8),
+                    GridItem(.flexible(), spacing: 8)
+                ],
+                spacing: 8
+            ) {
+                ForEach(snapshot.windows) { window in
                     quotaCard(
                         label: window.label,
                         remainingPercent: window.remainingPercent,
@@ -562,10 +524,6 @@ struct MenuContentView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-    }
-
-    private func compact(_ value: Int64) -> String {
-        value.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)))
     }
 
     private func progressRing(

@@ -31,6 +31,12 @@ public sealed record ClaudeUsageSnapshot(
     public int HeadlineRemainingPercent => MostConstrainedWindow?.RemainingPercent ?? 100;
 
     public int HeadlineUsedPercent => Math.Max(0, 100 - HeadlineRemainingPercent);
+
+    public int? FiveHourRemainingPercent => PrimaryWindows
+        .FirstOrDefault(window => window.Id == "five_hour")?.RemainingPercent;
+
+    public int? WeeklyRemainingPercent => PrimaryWindows
+        .FirstOrDefault(window => window.Id == "seven_day")?.RemainingPercent;
 }
 
 public sealed record ClaudeCredentials(string AccessToken, string? SubscriptionType);

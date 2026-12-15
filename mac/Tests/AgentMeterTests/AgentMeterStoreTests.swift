@@ -19,22 +19,23 @@ final class AgentMeterStoreTests: XCTestCase {
         super.tearDown()
     }
 
-    func testDefaultsToAllThreeProvidersVisible() {
+    func testDefaultsToAllFourProvidersVisible() {
         let store = AgentMeterStore(defaults: defaults, fetchHandler: Self.stubFetch)
 
         XCTAssertEqual(store.visibleProviders, Set(AgentProvider.allCases))
-        XCTAssertEqual(store.orderedVisibleProviders, [.codex, .claude, .agy])
+        XCTAssertEqual(store.orderedVisibleProviders, [.codex, .claude, .agy, .opencode])
     }
 
     func testCannotHideLastRemainingProvider() {
         let store = AgentMeterStore(defaults: defaults, fetchHandler: Self.stubFetch)
 
         store.setVisible(false, for: .claude)
-        XCTAssertEqual(store.orderedVisibleProviders, [.codex, .agy])
+        XCTAssertEqual(store.orderedVisibleProviders, [.codex, .agy, .opencode])
         XCTAssertTrue(store.canHide(.codex))
         XCTAssertTrue(store.canHide(.agy))
 
         store.setVisible(false, for: .agy)
+        store.setVisible(false, for: .opencode)
         XCTAssertEqual(store.orderedVisibleProviders, [.codex])
         XCTAssertFalse(store.canHide(.codex))
 
@@ -51,7 +52,7 @@ final class AgentMeterStoreTests: XCTestCase {
         store.setVisible(false, for: .agy)
 
         let restored = AgentMeterStore(defaults: defaults, fetchHandler: Self.stubFetch)
-        XCTAssertEqual(restored.orderedVisibleProviders, [.claude])
+        XCTAssertEqual(restored.orderedVisibleProviders, [.claude, .opencode])
     }
 
     func testFallsBackToAllProvidersWhenStoredValueIsEmptyOrCorrupt() {
@@ -74,9 +75,10 @@ final class AgentMeterStoreTests: XCTestCase {
 
         await store.refreshVisible()
 
-        XCTAssertEqual(Set(recorder.fetched), [.codex, .agy])
+        XCTAssertEqual(Set(recorder.fetched), [.codex, .agy, .opencode])
         XCTAssertNotNil(store.state(for: .codex).snapshot)
         XCTAssertNotNil(store.state(for: .agy).snapshot)
+        XCTAssertNotNil(store.state(for: .opencode).snapshot)
         XCTAssertNil(store.state(for: .claude).snapshot)
     }
 
@@ -103,7 +105,7 @@ final class AgentMeterStoreTests: XCTestCase {
 
         store.toggleVisibility(for: .claude)
         XCTAssertTrue(store.visibleProviders.contains(.claude))
-        XCTAssertEqual(store.orderedVisibleProviders, [.codex, .claude, .agy])
+        XCTAssertEqual(store.orderedVisibleProviders, [.codex, .claude, .agy, .opencode])
     }
 
     private static let stubFetch: AgentMeterStore.FetchHandler = { provider in
@@ -112,11 +114,7 @@ final class AgentMeterStoreTests: XCTestCase {
             return .codex(CodexUsageSnapshot(
                 primary: .init(id: "primary", usedPercent: 10, windowDurationMinutes: 300, resetsAt: nil),
                 secondary: nil,
-                planType: "plus",
-                todayTokens: 1000,
-                lifetimeTokens: 5000,
-                currentStreakDays: 2,
-                dailyUsage: []
+                planType: "plus"
             ))
         case .claude:
             return .claude(ClaudeUsageSnapshot(
@@ -129,6 +127,11 @@ final class AgentMeterStoreTests: XCTestCase {
             return .agy(AgyUsageSnapshot(
                 description: nil,
                 groups: []
+            ))
+        case .opencode:
+            return .opencode(OpenCodeUsageSnapshot(
+                planType: "Go",
+                windows: []
             ))
         }
     }

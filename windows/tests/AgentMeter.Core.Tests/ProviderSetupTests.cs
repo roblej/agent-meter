@@ -18,13 +18,18 @@ public class ProviderSetupTests
         Assert.Equal("Google.AntigravityCLI", ProviderSetups.Agy.WingetId);
         Assert.Equal("agy", ProviderSetups.Agy.LoginCommand);
         Assert.NotNull(ProviderSetups.Agy.InstallUrl);
+
+        Assert.Equal("opencode auth login", ProviderSetups.OpenCode.LoginCommand);
+        Assert.Equal("opencode-ai", ProviderSetups.OpenCode.NpmPackage);
+        Assert.Null(ProviderSetups.OpenCode.WingetId);
+        Assert.Equal("https://opencode.ai", ProviderSetups.OpenCode.InstallUrl);
     }
 
     [Fact]
     public void LoginHintsAreSafeForCmdEcho()
     {
         // 터미널(cmd)에 echo 로 보여 주므로 명령 구분 문자가 들어가면 안 됩니다.
-        foreach (var setup in new[] { ProviderSetups.Claude, ProviderSetups.Codex, ProviderSetups.Agy })
+        foreach (var setup in new[] { ProviderSetups.Claude, ProviderSetups.Codex, ProviderSetups.Agy, ProviderSetups.OpenCode })
         {
             Assert.DoesNotContain(setup.LoginHint, c => c is '&' or '|' or '<' or '>' or '^' or '%' or '"');
         }
@@ -33,6 +38,8 @@ public class ProviderSetupTests
     [Fact]
     public void ProvidersAreOrderedLikeTheMacApp()
     {
-        Assert.Equal(new[] { ProviderId.Codex, ProviderId.Claude, ProviderId.Agy }, Enum.GetValues<ProviderId>());
+        Assert.Equal(
+            new[] { ProviderId.Codex, ProviderId.Claude, ProviderId.Agy, ProviderId.OpenCode },
+            Enum.GetValues<ProviderId>());
     }
 }

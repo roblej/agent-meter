@@ -1,12 +1,7 @@
 import Foundation
 
 enum CodexProtocolParser {
-    static func makeSnapshot(
-        rateLimitsResult: [String: Any],
-        usageResult: [String: Any],
-        now: Date = Date(),
-        calendar: Calendar? = nil
-    ) throws -> CodexUsageSnapshot {
+    static func makeSnapshot(rateLimitsResult: [String: Any]) throws -> CodexUsageSnapshot {
         guard
             let rateLimit = preferredRateLimit(in: rateLimitsResult),
             let primary = parseWindow(rateLimit["primary"], id: "primary")
@@ -16,29 +11,10 @@ enum CodexProtocolParser {
 
         let secondary = parseWindow(rateLimit["secondary"], id: "secondary")
 
-        let summary = usageResult["summary"] as? [String: Any] ?? [:]
-        let dailyRows = usageResult["dailyUsageBuckets"] as? [[String: Any]] ?? []
-        let dailyUsage = dailyRows.compactMap { row -> CodexUsageSnapshot.DailyUsage? in
-            guard
-                let startDate = row["startDate"] as? String,
-                let tokens = int64(row["tokens"])
-            else { return nil }
-            return .init(startDate: startDate, tokens: tokens)
-        }
-        .sorted { $0.startDate < $1.startDate }
-
-        let usageCalendar = calendar ?? accountUsageCalendar()
-        let todayKey = dateKey(for: now, calendar: usageCalendar)
-        let todayTokens = dailyUsage.first(where: { $0.startDate == todayKey })?.tokens ?? 0
-
         return CodexUsageSnapshot(
             primary: primary,
             secondary: secondary,
-            planType: rateLimit["planType"] as? String,
-            todayTokens: todayTokens,
-            lifetimeTokens: int64(summary["lifetimeTokens"]),
-            currentStreakDays: int64(summary["currentStreakDays"]),
-            dailyUsage: Array(dailyUsage.suffix(14))
+            planType: rateLimit["planType"] as? String
         )
     }
 
@@ -78,21 +54,5 @@ enum CodexProtocolParser {
         if let value = value as? Int { return Int64(value) }
         if let value = value as? NSNumber { return value.int64Value }
         return nil
-    }
-
-    private static func accountUsageCalendar() -> Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = Locale(identifier: "en_US_POSIX")
-        calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
-        return calendar
-    }
-
-    private static func dateKey(for date: Date, calendar: Calendar) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: date)
     }
 }

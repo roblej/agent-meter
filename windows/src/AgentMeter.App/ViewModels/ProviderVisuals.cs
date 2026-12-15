@@ -35,12 +35,14 @@ internal sealed class ProviderVisuals
     {
         ProviderId.Codex => Codex,
         ProviderId.Claude => Claude,
+        ProviderId.OpenCode => OpenCode,
         _ => Agy,
     };
 
     private static readonly ProviderVisuals Codex = new(Color.FromRgb(0x0A, 0x6C, 0xFF));
     private static readonly ProviderVisuals Claude = new(Color.FromRgb(0xE0, 0x7A, 0x00));
     private static readonly ProviderVisuals Agy = new(Color.FromRgb(0x6D, 0x4A, 0xE8));
+    private static readonly ProviderVisuals OpenCode = new(Color.FromRgb(0x0D, 0x94, 0x88));
 
     private static Color Lighten(Color color, double amount) => Color.FromRgb(
         (byte)(color.R + (255 - color.R) * amount),

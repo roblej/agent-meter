@@ -106,7 +106,7 @@ public sealed class CodexUsageClient
         }
         if (state.RateLimits is { } rateLimits)
         {
-            return CodexProtocolParser.MakeSnapshot(rateLimits, state.Usage);
+            return CodexProtocolParser.MakeSnapshot(rateLimits);
         }
         if (timedOut)
         {

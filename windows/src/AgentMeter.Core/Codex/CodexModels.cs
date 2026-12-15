@@ -1,7 +1,5 @@
 namespace AgentMeter.Core.Codex;
 
-public sealed record CodexDailyUsage(string StartDate, long Tokens);
-
 public sealed record CodexRateWindow(int UsedPercent, long? WindowDurationMinutes, DateTimeOffset? ResetsAt)
 {
     public int RemainingPercent => Math.Max(0, 100 - UsedPercent);
@@ -47,11 +45,7 @@ public sealed record CodexRateWindow(int UsedPercent, long? WindowDurationMinute
 public sealed record CodexUsageSnapshot(
     CodexRateWindow Primary,
     CodexRateWindow? Secondary,
-    string? PlanType,
-    long? TodayTokens,
-    long? LifetimeTokens,
-    long? CurrentStreakDays,
-    IReadOnlyList<CodexDailyUsage> DailyUsage)
+    string? PlanType)
 {
     public int UsedPercent => Primary.UsedPercent;
 

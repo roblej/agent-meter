@@ -40,6 +40,9 @@ public class ClaudeUsageParserTests
         Assert.Single(snapshot.ModelWindows);
         Assert.Equal(67, snapshot.HeadlineRemainingPercent);
         Assert.Equal(33, snapshot.HeadlineUsedPercent);
+        Assert.Equal(67, snapshot.FiveHourRemainingPercent);
+        Assert.Equal(87, snapshot.WeeklyRemainingPercent);
+        Assert.Equal([("5h", 67), ("7d", 87)], MeterMapper.FromClaude(snapshot).StackedReadout);
 
         Assert.Equal("5시간 한도", snapshot.PrimaryWindows[0].Label);
         Assert.Equal(67, snapshot.PrimaryWindows[0].RemainingPercent);
@@ -128,6 +131,7 @@ public class ClaudeUsageParserTests
 
         Assert.Equal(100, snapshot.PrimaryWindows[0].UsedPercent);
         Assert.Equal(0, snapshot.HeadlineRemainingPercent);
+        Assert.Null(MeterMapper.FromClaude(snapshot).StackedReadout);
     }
 
     [Fact]

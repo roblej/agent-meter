@@ -79,13 +79,10 @@ final class CodexUsageClient: @unchecked Sendable {
         if let serverError = state.serverError {
             throw CodexUsageError.server(serverError)
         }
-        guard let rateLimits = state.rateLimits, let usage = state.usage else {
+        guard let rateLimits = state.rateLimits else {
             throw CodexUsageError.invalidResponse
         }
-        return try CodexProtocolParser.makeSnapshot(
-            rateLimitsResult: rateLimits,
-            usageResult: usage
-        )
+        return try CodexProtocolParser.makeSnapshot(rateLimitsResult: rateLimits)
     }
 
     private func locateCodex() -> URL? {
@@ -146,11 +143,6 @@ final class CodexUsageClient: @unchecked Sendable {
             "method": "account/rateLimits/read",
             "params": NSNull()
         ], to: handle)
-        writeJSON([
-            "id": 3,
-            "method": "account/usage/read",
-            "params": NSNull()
-        ], to: handle)
     }
 
     private static func writeJSON(_ object: [String: Any], to handle: FileHandle) {
@@ -171,7 +163,6 @@ private final class ResponseState {
     private var initialized = false
     private var completionSignaled = false
     private(set) var rateLimits: [String: Any]?
-    private(set) var usage: [String: Any]?
     private(set) var serverError: String?
 
     func consume(_ data: Data) -> Action {
@@ -201,12 +192,10 @@ private final class ResponseState {
 
             if id == 2, let result = object["result"] as? [String: Any] {
                 rateLimits = result
-            } else if id == 3, let result = object["result"] as? [String: Any] {
-                usage = result
             }
         }
 
-        if rateLimits != nil, usage != nil, !completionSignaled {
+        if rateLimits != nil, !completionSignaled {
             completionSignaled = true
             action.didComplete = true
         }

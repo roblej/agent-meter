@@ -61,20 +61,12 @@ final class StatusBarRendererTests: XCTestCase {
         let singleCodex = CodexUsageSnapshot(
             primary: .init(id: "primary", usedPercent: 14, windowDurationMinutes: 300, resetsAt: nil),
             secondary: nil,
-            planType: "plus",
-            todayTokens: 0,
-            lifetimeTokens: nil,
-            currentStreakDays: nil,
-            dailyUsage: []
+            planType: "plus"
         )
         let stackedCodex = CodexUsageSnapshot(
             primary: .init(id: "primary", usedPercent: 14, windowDurationMinutes: 300, resetsAt: nil),
             secondary: .init(id: "secondary", usedPercent: 97, windowDurationMinutes: 10_080, resetsAt: nil),
-            planType: "plus",
-            todayTokens: 0,
-            lifetimeTokens: nil,
-            currentStreakDays: nil,
-            dailyUsage: []
+            planType: "plus"
         )
 
         let singleImage = StatusBarRenderer.makeCombinedStatusImage(
@@ -92,15 +84,78 @@ final class StatusBarRendererTests: XCTestCase {
         XCTAssertGreaterThan(stackedImage.size.width, singleImage.size.width)
     }
 
+    func testCombinedStatusImageRendersStackedClaudeWhenBothWindowsPresent() {
+        let singleClaude = ClaudeUsageSnapshot(
+            planType: "max",
+            primaryWindows: [
+                .init(id: "five_hour", label: "5시간 한도", utilization: 33, resetsAt: nil),
+            ],
+            modelWindows: [],
+            extraUsage: nil
+        )
+        let stackedClaude = ClaudeUsageSnapshot(
+            planType: "max",
+            primaryWindows: [
+                .init(id: "five_hour", label: "5시간 한도", utilization: 33, resetsAt: nil),
+                .init(id: "seven_day", label: "주간 한도", utilization: 13, resetsAt: nil),
+            ],
+            modelWindows: [],
+            extraUsage: nil
+        )
+
+        let singleImage = StatusBarRenderer.makeCombinedStatusImage(
+            providers: [.claude],
+            states: [.claude: ProviderState(snapshot: .claude(singleClaude), isLoading: false, errorMessage: nil, lastUpdated: Date())]
+        )
+        let stackedImage = StatusBarRenderer.makeCombinedStatusImage(
+            providers: [.claude],
+            states: [.claude: ProviderState(snapshot: .claude(stackedClaude), isLoading: false, errorMessage: nil, lastUpdated: Date())]
+        )
+
+        XCTAssertTrue(stackedImage.isTemplate)
+        XCTAssertEqual(stackedImage.size.height, 22.0)
+        XCTAssertEqual(stackedImage.accessibilityDescription, "Claude 5h 67% 7d 87%")
+        XCTAssertGreaterThan(stackedImage.size.width, singleImage.size.width)
+    }
+
+    func testCombinedStatusImageRendersStackedOpenCodeWhenBothWindowsPresent() {
+        let singleOpenCode = OpenCodeUsageSnapshot(
+            planType: "Go",
+            windows: [
+                .init(id: "rolling", label: "5시간 한도", usedPercent: 25, status: "ok", resetsAt: nil),
+            ]
+        )
+        let stackedOpenCode = OpenCodeUsageSnapshot(
+            planType: "Go",
+            windows: [
+                .init(id: "rolling", label: "5시간 한도", usedPercent: 33, status: "ok", resetsAt: nil),
+                .init(id: "weekly", label: "주간 한도", usedPercent: 13, status: "ok", resetsAt: nil),
+            ]
+        )
+
+        let singleImage = StatusBarRenderer.makeCombinedStatusImage(
+            providers: [.opencode],
+            states: [.opencode: ProviderState(snapshot: .opencode(singleOpenCode), isLoading: false, errorMessage: nil, lastUpdated: Date())]
+        )
+        let stackedImage = StatusBarRenderer.makeCombinedStatusImage(
+            providers: [.opencode],
+            states: [.opencode: ProviderState(snapshot: .opencode(stackedOpenCode), isLoading: false, errorMessage: nil, lastUpdated: Date())]
+        )
+
+        XCTAssertTrue(singleImage.isTemplate)
+        XCTAssertEqual(singleImage.size.height, 22.0)
+        XCTAssertEqual(singleImage.accessibilityDescription, "OpenCode 75%")
+        XCTAssertTrue(stackedImage.isTemplate)
+        XCTAssertEqual(stackedImage.size.height, 22.0)
+        XCTAssertEqual(stackedImage.accessibilityDescription, "OpenCode 5h 67% 7d 87%")
+        XCTAssertGreaterThan(stackedImage.size.width, singleImage.size.width)
+    }
+
     private func makeSampleStates() -> [AgentProvider: ProviderState] {
         let codex = CodexUsageSnapshot(
             primary: .init(id: "primary", usedPercent: 6, windowDurationMinutes: 300, resetsAt: nil),
             secondary: nil,
-            planType: "plus",
-            todayTokens: 12_345,
-            lifetimeTokens: 98_765,
-            currentStreakDays: 4,
-            dailyUsage: []
+            planType: "plus"
         )
         let claude = ClaudeUsageSnapshot(
             planType: "max",
@@ -125,10 +180,19 @@ final class StatusBarRendererTests: XCTestCase {
             ]
         )
 
+        let opencode = OpenCodeUsageSnapshot(
+            planType: "Go",
+            windows: [
+                .init(id: "rolling", label: "5시간 한도", usedPercent: 26, status: "ok", resetsAt: nil),
+                .init(id: "weekly", label: "주간 한도", usedPercent: 70, status: "ok", resetsAt: nil),
+            ]
+        )
+
         return [
             .codex: ProviderState(snapshot: .codex(codex), isLoading: false, errorMessage: nil, lastUpdated: Date()),
             .claude: ProviderState(snapshot: .claude(claude), isLoading: false, errorMessage: nil, lastUpdated: Date()),
             .agy: ProviderState(snapshot: .agy(agy), isLoading: false, errorMessage: nil, lastUpdated: Date()),
+            .opencode: ProviderState(snapshot: .opencode(opencode), isLoading: false, errorMessage: nil, lastUpdated: Date()),
         ]
     }
 }

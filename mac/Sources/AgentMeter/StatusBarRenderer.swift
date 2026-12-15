@@ -111,6 +111,11 @@ enum StatusBarRenderer {
             } else {
                 snapshot = nil
             }
+            if let snapshot,
+               let stacked = snapshot.stackedReadout,
+               stacked.count == 2 {
+                return makeStackedSegment(provider: .claude, top: stacked[0], bottom: stacked[1])
+            }
             let text = snapshot.map { "\($0.headlineRemainingPercent)%" }
             let summary = accessibilitySummary(
                 name: provider.displayName,
@@ -165,6 +170,32 @@ enum StatusBarRenderer {
                 symbolName: symbolName(for: state, hasSnapshot: snapshot != nil),
                 summary: summary
             )
+
+        case .opencode:
+            let snapshot: OpenCodeUsageSnapshot?
+            if case .opencode(let value) = state.snapshot {
+                snapshot = value
+            } else {
+                snapshot = nil
+            }
+            if let snapshot,
+               let stacked = snapshot.stackedReadout,
+               stacked.count == 2 {
+                return makeStackedSegment(provider: .opencode, top: stacked[0], bottom: stacked[1])
+            }
+            let text = snapshot.map { "\($0.headlineRemainingPercent)%" }
+            let summary = accessibilitySummary(
+                name: provider.displayName,
+                valueText: text,
+                state: state,
+                hasSnapshot: snapshot != nil
+            )
+            return makeStandardSegment(
+                provider: .opencode,
+                text: text,
+                symbolName: symbolName(for: state, hasSnapshot: snapshot != nil),
+                summary: summary
+            )
         }
     }
 
@@ -206,6 +237,8 @@ enum StatusBarRenderer {
                 case .agy:
                     NSColor.labelColor.setFill()
                     drawGeminiStar(cx: iconCenterX, cy: iconCenterY, outer: 7.4, inner: 1.75)
+                case .opencode:
+                    drawOpenCodeMark(cx: iconCenterX, cy: iconCenterY)
                 }
             }
 
@@ -226,7 +259,7 @@ enum StatusBarRenderer {
         let textOffsetX: CGFloat = switch provider {
         case .agy:
             starCenterOffsetX + starOuter + 4.0
-        case .codex, .claude:
+        case .codex, .claude, .opencode:
             iconSize + iconTextGap
         }
 
@@ -275,6 +308,8 @@ enum StatusBarRenderer {
                     outer: starOuter,
                     inner: starInner
                 )
+            case .opencode:
+                drawOpenCodeMark(cx: originX + iconSize / 2.0, cy: barHeight / 2.0)
             }
 
             let textStartX = originX + textOffsetX
@@ -415,6 +450,31 @@ enum StatusBarRenderer {
             height: coreRadius * 2
         ))
         core.fill()
+    }
+
+    private static func drawOpenCodeMark(cx: CGFloat, cy: CGFloat) {
+        NSColor.labelColor.setStroke()
+        NSColor.labelColor.setFill()
+
+        let outerSize: CGFloat = 12.0
+        let outerRect = NSRect(
+            x: cx - outerSize / 2.0,
+            y: cy - outerSize / 2.0,
+            width: outerSize,
+            height: outerSize
+        )
+        let outer = NSBezierPath(roundedRect: outerRect, xRadius: 2.0, yRadius: 2.0)
+        outer.lineWidth = 1.4
+        outer.stroke()
+
+        let innerSize: CGFloat = 5.5
+        let innerRect = NSRect(
+            x: cx - innerSize / 2.0,
+            y: cy - innerSize / 2.0,
+            width: innerSize,
+            height: innerSize
+        )
+        NSBezierPath(roundedRect: innerRect, xRadius: 0.6, yRadius: 0.6).fill()
     }
 
     private static func drawGeminiStar(cx: CGFloat, cy: CGFloat, outer: CGFloat, inner: CGFloat) {

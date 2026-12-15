@@ -72,7 +72,7 @@ public partial class App : Application
 
         IReadOnlyList<IUsageProvider> providers = arguments.Demo
             ? DemoProvider.CreateAll()
-            : [new CodexProvider(), new ClaudeProvider(), new AgyProvider()];
+            : [new CodexProvider(), new ClaudeProvider(), new AgyProvider(), new OpenCodeProvider()];
         _controller = new AppController(AppSettings.Load(), providers);
         _controller.Start(arguments.ShowPopup);
 

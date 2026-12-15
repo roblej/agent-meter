@@ -34,6 +34,10 @@ final class ClaudeUsageParserTests: XCTestCase {
         XCTAssertEqual(snapshot.modelWindows.count, 1)
         XCTAssertEqual(snapshot.headlineRemainingPercent, 67)
         XCTAssertEqual(snapshot.headlineUsedPercent, 33)
+        XCTAssertEqual(snapshot.fiveHourRemainingPercent, 67)
+        XCTAssertEqual(snapshot.weeklyRemainingPercent, 87)
+        XCTAssertEqual(snapshot.stackedReadout?.map(\.label), ["5h", "7d"])
+        XCTAssertEqual(snapshot.stackedReadout?.map(\.remainingPercent), [67, 87])
 
         XCTAssertEqual(snapshot.primaryWindows[0].label, "5시간 한도")
         XCTAssertEqual(snapshot.primaryWindows[0].remainingPercent, 67)
@@ -67,5 +71,20 @@ final class ClaudeUsageParserTests: XCTestCase {
         XCTAssertThrowsError(try ClaudeUsageParser.parseUsage(data: Data(json.utf8))) { error in
             XCTAssertEqual(error as? ClaudeUsageError, .invalidResponse)
         }
+    }
+
+    func testStackedReadoutIsNilWhenOnlyOnePrimaryWindowPresent() throws {
+        let json = """
+        {
+          "five_hour": {
+            "utilization": 25.0
+          }
+        }
+        """
+
+        let snapshot = try ClaudeUsageParser.parseUsage(data: Data(json.utf8))
+        XCTAssertEqual(snapshot.fiveHourRemainingPercent, 75)
+        XCTAssertNil(snapshot.weeklyRemainingPercent)
+        XCTAssertNil(snapshot.stackedReadout)
     }
 }

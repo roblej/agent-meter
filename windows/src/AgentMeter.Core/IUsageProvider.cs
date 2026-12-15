@@ -2,7 +2,7 @@ using AgentMeter.Core.Display;
 
 namespace AgentMeter.Core;
 
-/// <summary>화면에 나오는 순서이기도 합니다(macOS 통합 앱과 같은 Codex → Claude → Agy).</summary>
+/// <summary>화면에 나오는 순서이기도 합니다(macOS 통합 앱과 같은 Codex → Claude → Agy → OpenCode).</summary>
 public enum ProviderId
 {
     Codex,
@@ -10,6 +10,9 @@ public enum ProviderId
 
     /// <summary>Antigravity CLI. 개인 계정의 Gemini 한도(Gemini Models 그룹)도 여기에 나옵니다.</summary>
     Agy,
+
+    /// <summary>OpenCode Go 사용량(5시간·주간·월간 한도).</summary>
+    OpenCode,
 }
 
 /// <summary>

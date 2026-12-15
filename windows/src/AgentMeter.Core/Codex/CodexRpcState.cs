@@ -27,19 +27,13 @@ internal sealed class CodexRpcState
 {
     public const int InitializeId = 1;
     public const int RateLimitsId = 2;
-    public const int UsageId = 3;
 
     public bool Initialized { get; private set; }
 
     public JsonElement? RateLimits { get; private set; }
 
-    public JsonElement? Usage { get; private set; }
-
     /// <summary>initialize 또는 rateLimits 요청이 실패한 이유.</summary>
     public string? FatalError { get; private set; }
-
-    /// <summary>usage 요청만 실패한 이유(한도 정보는 보여 줄 수 있음).</summary>
-    public string? UsageError { get; private set; }
 
     /// <summary>id 없이 온 오류 등, 시간 초과 시 참고로 보여 줄 마지막 오류.</summary>
     public string? LastError { get; private set; }
@@ -73,9 +67,6 @@ internal sealed class CodexRpcState
                     case RateLimitsId:
                         FatalError = message;
                         break;
-                    case UsageId:
-                        UsageError = message;
-                        break;
                 }
             }
 
@@ -89,17 +80,13 @@ internal sealed class CodexRpcState
             {
                 RateLimits = result!.Value.Clone();
             }
-            else if (id == UsageId && result.IsObject())
-            {
-                Usage = result!.Value.Clone();
-            }
         }
 
         if (FatalError is not null)
         {
             action |= CodexRpcAction.Failed;
         }
-        else if (RateLimits is not null && (Usage is not null || UsageError is not null))
+        else if (RateLimits is not null)
         {
             action |= CodexRpcAction.Completed;
         }
@@ -128,12 +115,6 @@ internal sealed class CodexRpcState
         {
             ["id"] = RateLimitsId,
             ["method"] = "account/rateLimits/read",
-            ["params"] = null,
-        });
-        yield return JsonSerializer.Serialize(new Dictionary<string, object?>
-        {
-            ["id"] = UsageId,
-            ["method"] = "account/usage/read",
             ["params"] = null,
         });
     }

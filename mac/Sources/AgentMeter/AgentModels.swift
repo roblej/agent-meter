@@ -4,6 +4,7 @@ enum AgentProvider: String, CaseIterable, Identifiable, Codable, Sendable {
     case codex
     case claude
     case agy
+    case opencode
 
     var id: String { rawValue }
 
@@ -12,6 +13,7 @@ enum AgentProvider: String, CaseIterable, Identifiable, Codable, Sendable {
         case .codex: return "Codex"
         case .claude: return "Claude"
         case .agy: return "Agy"
+        case .opencode: return "OpenCode"
         }
     }
 }
@@ -20,6 +22,7 @@ enum ProviderSnapshot: Equatable, Sendable {
     case codex(CodexUsageSnapshot)
     case claude(ClaudeUsageSnapshot)
     case agy(AgyUsageSnapshot)
+    case opencode(OpenCodeUsageSnapshot)
 }
 
 struct ProviderState: Equatable {
@@ -30,13 +33,6 @@ struct ProviderState: Equatable {
 }
 
 struct CodexUsageSnapshot: Equatable, Sendable {
-    struct DailyUsage: Equatable, Identifiable, Sendable {
-        let startDate: String
-        let tokens: Int64
-
-        var id: String { startDate }
-    }
-
     struct RateWindow: Equatable, Identifiable, Sendable {
         let id: String
         let usedPercent: Int
@@ -69,10 +65,6 @@ struct CodexUsageSnapshot: Equatable, Sendable {
     let primary: RateWindow
     let secondary: RateWindow?
     let planType: String?
-    let todayTokens: Int64
-    let lifetimeTokens: Int64?
-    let currentStreakDays: Int64?
-    let dailyUsage: [DailyUsage]
 
     var usedPercent: Int {
         primary.usedPercent
@@ -188,6 +180,22 @@ struct ClaudeUsageSnapshot: Equatable, Sendable {
 
     var headlineUsedPercent: Int {
         max(0, 100 - headlineRemainingPercent)
+    }
+
+    var fiveHourRemainingPercent: Int? {
+        primaryWindows.first(where: { $0.id == "five_hour" })?.remainingPercent
+    }
+
+    var weeklyRemainingPercent: Int? {
+        primaryWindows.first(where: { $0.id == "seven_day" })?.remainingPercent
+    }
+
+    var stackedReadout: [(label: String, remainingPercent: Int)]? {
+        guard let fiveHour = fiveHourRemainingPercent,
+              let weekly = weeklyRemainingPercent else {
+            return nil
+        }
+        return [("5h", fiveHour), ("7d", weekly)]
     }
 }
 
@@ -330,6 +338,89 @@ enum AgyUsageError: LocalizedError, Equatable {
             return "Agy가 오류를 반환했습니다: \(message)"
         case .invalidResponse:
             return "Agy 사용량 응답 형식을 해석하지 못했습니다."
+        }
+    }
+}
+
+struct OpenCodeUsageSnapshot: Equatable, Sendable {
+    struct QuotaWindow: Equatable, Identifiable, Sendable {
+        let id: String
+        let label: String
+        let usedPercent: Int
+        let status: String?
+        let resetsAt: Date?
+
+        var remainingPercent: Int {
+            max(0, 100 - usedPercent)
+        }
+    }
+
+    let planType: String?
+    let windows: [QuotaWindow]
+
+    var mostConstrainedWindow: QuotaWindow? {
+        windows.min { lhs, rhs in
+            if lhs.remainingPercent != rhs.remainingPercent {
+                return lhs.remainingPercent < rhs.remainingPercent
+            }
+            return lhs.usedPercent > rhs.usedPercent
+        }
+    }
+
+    var headlineRemainingPercent: Int {
+        mostConstrainedWindow?.remainingPercent ?? 100
+    }
+
+    var headlineUsedPercent: Int {
+        max(0, 100 - headlineRemainingPercent)
+    }
+
+    var rollingRemainingPercent: Int? {
+        windows.first(where: { $0.id == "rolling" })?.remainingPercent
+    }
+
+    var weeklyRemainingPercent: Int? {
+        windows.first(where: { $0.id == "weekly" })?.remainingPercent
+    }
+
+    var monthlyRemainingPercent: Int? {
+        windows.first(where: { $0.id == "monthly" })?.remainingPercent
+    }
+
+    var stackedReadout: [(label: String, remainingPercent: Int)]? {
+        guard let rolling = rollingRemainingPercent,
+              let weekly = weeklyRemainingPercent else {
+            return nil
+        }
+        return [("5h", rolling), ("7d", weekly)]
+    }
+}
+
+enum OpenCodeUsageError: LocalizedError, Equatable {
+    case credentialsNotFound
+    case unauthorized
+    case rateLimited
+    case network(String)
+    case server(Int, String?)
+    case invalidResponse
+
+    var errorDescription: String? {
+        switch self {
+        case .credentialsNotFound:
+            return "OpenCode 로그인 정보를 찾지 못했습니다. 터미널에서 opencode auth login을 실행해 주세요."
+        case .unauthorized:
+            return "OpenCode 인증이 만료되었습니다. 터미널에서 opencode auth login을 실행해 다시 로그인해 주세요."
+        case .rateLimited:
+            return "요청이 너무 많아 잠시 제한되었습니다. 잠시 후 자동으로 다시 조회합니다."
+        case .network(let message):
+            return "OpenCode 사용량 조회에 실패했습니다: \(message)"
+        case .server(let code, let message):
+            if let message, !message.isEmpty {
+                return "OpenCode API 오류 (\(code)): \(message)"
+            }
+            return "OpenCode API가 오류(\(code))를 반환했습니다."
+        case .invalidResponse:
+            return "OpenCode 사용량 응답 형식을 해석하지 못했습니다."
         }
     }
 }

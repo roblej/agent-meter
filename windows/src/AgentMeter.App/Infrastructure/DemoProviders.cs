@@ -6,6 +6,7 @@ using AgentMeter.Core.Agy;
 using AgentMeter.Core.Claude;
 using AgentMeter.Core.Codex;
 using AgentMeter.Core.Display;
+using AgentMeter.Core.OpenCode;
 
 namespace AgentMeter.App.Infrastructure;
 
@@ -40,6 +41,7 @@ internal sealed class DemoProvider(ProviderId id, string name, string appTitle, 
         new DemoProvider(ProviderId.Codex, "Codex", "Codex Meter", ProviderSetups.Codex, BuildCodex),
         new DemoProvider(ProviderId.Claude, "Claude", "Claude Meter", ProviderSetups.Claude, BuildClaude),
         new DemoProvider(ProviderId.Agy, "Agy", "Agy Meter", ProviderSetups.Agy, BuildAgy),
+        new DemoProvider(ProviderId.OpenCode, "OpenCode", "OpenCode Meter", ProviderSetups.OpenCode, BuildOpenCode),
     ];
 
     private static MeterView BuildClaude()
@@ -71,11 +73,19 @@ internal sealed class DemoProvider(ProviderId id, string name, string appTitle, 
         return MeterMapper.FromCodex(new CodexUsageSnapshot(
             primary,
             new CodexRateWindow(92, 10_080, now.AddDays(5).AddHours(2)),
-            "plus",
-            1_234_567,
-            43_958_210,
-            12,
-            []));
+            "plus"));
+    }
+
+    private static MeterView BuildOpenCode()
+    {
+        var now = DateTimeOffset.Now;
+        return MeterMapper.FromOpenCode(new OpenCodeUsageSnapshot(
+            "Go",
+            [
+                new OpenCodeQuotaWindow("rolling", "5시간 한도", 15, "ok", now.AddHours(3)),
+                new OpenCodeQuotaWindow("weekly", "주간 한도", 42, "ok", now.AddDays(4)),
+                new OpenCodeQuotaWindow("monthly", "월간 한도", 20, "ok", now.AddDays(20)),
+            ]));
     }
 
     private static MeterView BuildAgy()
